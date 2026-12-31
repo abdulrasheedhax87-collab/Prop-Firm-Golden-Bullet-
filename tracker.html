@@ -1,0 +1,188 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>GashFx Golden Bullet Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef3fb;--card:#fff;--ink:#0a1222;--mut:#50607a;--line:#ccd8ec;--acc:#1d4ed8;--in:#e3edff;--good:#17703a;--bad:#a81b2b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#04070f;--card:#0b1426;--ink:#eaf1ff;--mut:#91a3c4;--line:#1d2d4f;--acc:#4c8dff;--in:#112246;--good:#6fd694;--bad:#ff8c98;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#04070f;--card:#0b1426;--ink:#eaf1ff;--mut:#91a3c4;--line:#1d2d4f;--acc:#4c8dff;--in:#112246;--good:#6fd694;--bad:#ff8c98;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1150px;margin:auto;padding:16px}h1{margin:0;font:700 1.8rem Georgia,serif;color:var(--acc)}footer{display:flex;gap:8px;justify-content:center;padding:20px 0}footer button[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}small,label{color:var(--mut)}
+nav{display:flex;gap:8px;margin:14px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px}nav button[aria-selected=true]{border-color:var(--acc);font-weight:700}
+button,input,select{font:inherit;color:var(--ink)}button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+input,select{background:var(--in);border:1px solid var(--line);border-radius:6px;padding:7px;width:100%}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.k{background:var(--card);border-radius:8px;padding:10px 12px}.k b{display:block;font-size:1.35rem}
+.hero b{font:700 clamp(2.2rem,9vw,3.6rem) Georgia,serif}
+progress{width:100%;height:10px;accent-color:var(--acc)}
+.sc{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
+th{position:sticky;top:0;background:#1d4ed8;color:#fff;font-size:13px}td select{width:140px}
+.win,.partial{color:var(--good)}.loss{color:var(--bad)}svg{width:100%;height:auto;background:var(--card);border-radius:8px;color:var(--mut)}
+.lot{font:700 3.5rem Georgia,serif;color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start;margin:12px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.box h2{margin:0;padding:8px 12px;background:#1d4ed8;color:#fff;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:center}
+.box .g{margin:0;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.box .k{background:var(--in)}.box .k b{overflow-wrap:anywhere}
+.big b{font-size:1.9rem}
+#st{padding:12px;border-radius:10px;border:2px solid;text-align:center;font-weight:700;margin-bottom:12px}
+#note{margin:0;padding:0 12px 10px;color:var(--mut);font-size:13px}
+.warn{color:#d97706}
+td input{width:130px}td input.n{width:180px}
+</style>
+<main>
+<h1>GashFx Golden Bullet Tracker</h1>
+<small>Prop Challenge Golden Bullet Risk Management Tool (Evaluation Phase Only) - @Gashfx</small>
+<nav role="tablist"><button role="tab" id="t1">Dashboard</button><button role="tab" id="t2">Lot size calculator</button></nav>
+<section id="p1">
+<div class="cols">
+<div>
+<div class="box"><h2>Account settings</h2><div class="g">
+<label>Starting balance ($)<input id="start" type="number" inputmode="decimal"></label>
+<label>Challenge phase<select id="phase"><option>Phase 1</option><option>Phase 2</option></select></label>
+<label>Profit target (%)<input id="tp" type="number" step="0.5"></label>
+<label>Max drawdown (%)<input id="dd" type="number" step="0.5"></label>
+<label>Max daily loss (%)<input id="dl" type="number" step="0.5"></label>
+<label>Wins needed to pass<input id="nw" type="number" step="1" min="1"></label>
+</div></div>
+<div class="box"><h2>Take profit settings</h2><div class="g">
+<label>TP1 reward (R)<input id="r1" type="number" step="0.5"></label>
+<label>Closed at TP1 (%)<input id="v1" type="number" step="5"></label>
+<label>TP2 reward (R)<input id="r2" type="number" step="0.5"></label>
+<label>Your win rate (%)<input id="wr" type="number" step="1"></label>
+</div><div class="g" id="mx"></div></div>
+</div>
+<div>
+<div class="box"><h2>Live dashboard</h2><div class="g" id="kp"></div></div>
+<div class="box"><h2>Next trade risk</h2><div class="g big" id="nx"></div><p id="note"></p></div>
+<div id="st" role="status"></div>
+<div class="box"><h2>Stats</h2><div class="g" id="sx" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
+</div>
+</div>
+<svg id="ch" viewBox="0 0 600 180" role="img" aria-label="Account balance by trade"></svg>
+<div class="box" style="margin-top:12px"><h2>Trade log</h2></div>
+<p><small>Choose an Outcome to record a trade. Swipe the table sideways for all columns.</small></p>
+<div class="sc"><table><thead><tr id="hd"></tr></thead><tbody id="tb"></tbody></table></div>
+<p><button id="rs">Clear all trades</button></p>
+</section>
+<section id="p2" hidden>
+<div class="g">
+<label>Account balance ($)<input id="ab" type="number"></label>
+<label>Risk (%)<input id="rp" type="number" step="0.05" list="rl"></label>
+<label>Stop loss (pips)<input id="sl" type="number" list="pl"></label>
+<label>Instrument<select id="pair"></select></label>
+<label id="pxw">Current price<input id="px" type="number" step="0.001"></label>
+<label>Pip size (price move)<input id="pip" type="number" step="0.0001"></label><label>Contract size per lot<input id="cs" type="number"></label>
+<label>Commission per lot, round trip ($)<input id="com" type="number" step="0.5"></label>
+</div>
+<datalist id="rl"><option>0.25<option>0.5<option>0.75<option>1<option>1.5<option>2</datalist>
+<datalist id="pl"><option>5<option>8<option>10<option>12<option>15<option>20<option>25<option>30<option>50<option>100</datalist>
+<div id="rq"></div><div id="sq"></div>
+<div class="k"><small>Lot size</small><div class="lot" id="lot"></div></div>
+<div class="g" id="lo"></div>
+<button id="use">Use tracker balance and next risk %</button>
+<p><small>USD account. Lot size includes commission. Contract specs vary by broker, so check yours.</small></p>
+<h3>Commission check against your tracker risk</h3>
+<p id="ci"></p>
+<div class="k"><small>Safe lot size for your next tracker trade</small><div class="lot" id="clot"></div></div>
+<div class="g" id="co"></div><div id="cm" role="status"></div>
+<p><small>Spread and slippage are not included.</small></p>
+</section>
+<footer><button id="dark">Dark mode</button><button id="light">Light mode</button></footer>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='gbt1';
+const fresh=()=>({start:200000,phase:'Phase 1',tp:8,dd:10,dl:5,nw:1,r1:3,v1:50,r2:10,wr:50,log:[],spec:{},ab:200000,rp:1,sl:20,pair:'EURUSD',px:'',tab:1,theme:'dark'});
+const KEY2='gbt2';
+let S=fresh();try{Object.assign(S,JSON.parse(localStorage.getItem(KEY2)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY2,JSON.stringify(S))}catch(e){}};
+const m=(v,d=0)=>isFinite(v)?(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const p=v=>isFinite(v)?(v*100).toFixed(2)+'%':'–';
+const card=a=>a.map(([t,v,c])=>`<div class="k"><small>${t}</small><b class="${c||''}">${v}</b></div>`).join('');
+const esc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let cur,next;
+const goal=()=>S.start*(1+S.tp/100);
+const floorBal=()=>S.start*(1-S.dd/100);
+const mults=()=>{const v=Math.min(100,Math.max(0,+S.v1||0))/100,part=S.r1*v;return{part,full:part+S.r2*(1-v)}};
+// Money to risk on the next trade, kept 5% inside the daily and total limits
+function riskFor(bal,dayPL){
+ const need=Math.max(0,goal()-bal)/(mults().full*Math.max(1,+S.nw||1))||0;
+ const caps=[['drawdown limit',(bal-floorBal())*.95]];
+ if(+S.dl>0)caps.push(['daily loss limit',(S.start*S.dl/100+Math.min(0,dayPL))*.95]);
+ let d=isFinite(need)?need:0,why='';
+ caps.forEach(([n,c])=>{if(c<d){d=Math.max(0,c);why=n}});
+ if(why&&d<S.start*.001)d=0;
+ return{d,why}}
+function calc(){
+ let bal=+S.start,over='';const days={},M=mults(),rows=[];
+ const lastDone=S.log.reduce((a,t,i)=>t&&t.o?i:a,-1),count=Math.max(10,lastDone+4);
+ let shown=false;
+ for(let i=0;i<count;i++){
+  const t=S.log[i]||{},day=t.date||today(),before=bal;
+  const r=over?{d:0}:riskFor(bal,days[day]||0);
+  const x={n:i+1,t,d:null,g:null,h:null,w:'',before};
+  if(t.o){
+   const g=r.d*({win:M.full,partial:M.part,loss:-1,breakeven:0}[t.o]);
+   x.d=r.d;x.g=g;bal+=g;x.h=bal;days[day]=(days[day]||0)+g;
+   if(!over){
+    if(bal<=floorBal()+.005)over='breach';
+    else if(+S.dl>0&&days[day]<=-S.start*S.dl/100+.005)over='breach';
+    else if(bal>=goal()-.005)over='pass'}
+   x.w=over==='breach'?'FAIL':over==='pass'?'PASSED':'OK';
+  }else if(!shown){shown=true;x.d=r.d}
+  rows.push(x)}
+ return{rows,bal,over,days}}
+function draw(){
+ const C=calc(),R=C.rows,done=R.filter(x=>x.t.o),c=k=>done.filter(x=>x.t.o===k).length,M=mults();
+ cur=C.bal;const nr=C.over?{d:0,why:''}:riskFor(cur,C.days[today()]||0);next=cur>0?nr.d/cur:0;
+ const dd=Math.max(0,S.start-cur)/S.start,left=Math.max(0,cur-floorBal());
+ $('kp').innerHTML=card([['Balance',m(cur)],['Target',m(goal()),'win'],['To target',m(Math.max(0,goal()-cur))],['Drawdown left',m(left),'loss'],['Drawdown',p(dd)],['Trades',done.length]]);
+ $('nx').innerHTML=card([['Risk %',p(next)],['Risk $',m(nr.d)]]);
+ $('note').textContent=!nr.why?'':nr.d?`Reduced to stay inside your ${nr.why}.`:`No room left inside your ${nr.why}.`;
+ const st=C.over==='pass'?['TARGET REACHED: stop trading this phase','win']:C.over==='breach'?['LIMIT BREACHED','loss']:nr.why&&!nr.d?[nr.why==='daily loss limit'?'STOP FOR TODAY':'NO SAFE RISK LEFT','loss']:nr.why?['CAUTION: close to a loss limit','warn']:['ON TRACK','win'];
+ $('st').textContent=`${S.phase} · ${st[0]}`;$('st').className=st[1];
+ const wr=S.wr/100;
+ $('mx').innerHTML=card([['Partial win',isFinite(M.part)?+M.part.toFixed(2)+'R':'–'],['Full win',isFinite(M.full)?+M.full.toFixed(2)+'R':'–'],['Expected losses per win',wr>0&&wr<=1?Math.round((1-wr)/wr):'–'],['Closed at TP2',(100-Math.min(100,Math.max(0,+S.v1||0)))+'%']]);
+ $('sx').innerHTML=card([['Wins',c('win'),'win'],['Partials',c('partial')],['Losses',c('loss'),'loss'],['Break even',c('breakeven')],['Win rate',done.length?p((c('win')+c('partial'))/done.length):'–'],['P/L',m(cur-S.start),cur<S.start?'loss':'win']]);
+ const opts=[['','Pending'],['win','Full win'],['partial','Partial win'],['loss','Loss'],['breakeven','Break even']];
+ $('tb').innerHTML=R.map((x,i)=>{const t=x.t,f=(k,type,cls='')=>`<input class="${cls}" type="${type}" data-i="${i}" data-k="${k}" aria-label="${k} for trade ${x.n}" value="${esc(t[k])}">`;
+  return`<tr><td>${x.n}</td><td><select data-i="${i}" data-k="o" class="${t.o||''}" aria-label="outcome of trade ${x.n}">${opts.map(([v,l])=>`<option value="${v}"${v===(t.o||'')?' selected':''}>${l}</option>`).join('')}</select></td><td>${f('date','date')}</td><td>${f('pair','text')}</td><td><select data-i="${i}" data-k="session" aria-label="session for trade ${x.n}">${['','Asia','London','New York'].map(o=>`<option value="${o}"${o===(t.session||'')?' selected':''}>${o||'–'}</option>`).join('')}</select></td><td>${x.d===null?'':p(x.d/x.before)}</td><td>${x.d===null?'':m(x.d)}</td><td class="${x.g<0?'loss':'win'}">${x.g===null?'':m(x.g)}</td><td>${x.h===null?'':m(x.h)}</td><td>${x.h===null?'':p(Math.max(0,S.start-x.h)/S.start)}</td><td>${x.h===null?'':m(Math.max(0,goal()-x.h))}</td><td class="${x.w==='FAIL'?'loss':'win'}">${x.w}</td><td>${f('notes','text','n')}</td></tr>`}).join('');
+ const v=[+S.start,...done.map(x=>x.h)],lo=Math.min(...v,floorBal())*.99,hi=Math.max(...v,goal())*1.005,y=n=>165-(n-lo)/(hi-lo||1)*150,step=580/Math.max(10,done.length);
+ $('ch').innerHTML=`<line x1="10" x2="590" y1="${y(goal())}" y2="${y(goal())}" stroke="currentColor" stroke-dasharray="5 5"/><text x="12" y="${y(goal())+14}" fill="currentColor" font-size="12">Profit target</text><line x1="10" x2="590" y1="${y(floorBal())}" y2="${y(floorBal())}" stroke="#e5484d" stroke-dasharray="5 5"/><text x="12" y="${y(floorBal())-5}" fill="#e5484d" font-size="12">Drawdown limit</text><polyline fill="none" stroke="#3b82f6" stroke-width="3" points="${v.map((n,i)=>(10+i*step)+','+y(n)).join(' ')}"/><circle r="4" fill="#3b82f6" cx="${10+(v.length-1)*step}" cy="${y(v[v.length-1])}"/>`;
+ lots()}
+const DEF={EURUSD:[.0001,100000],GBPUSD:[.0001,100000],AUDUSD:[.0001,100000],NZDUSD:[.0001,100000],USDJPY:[.01,100000],USDCHF:[.0001,100000],USDCAD:[.0001,100000],XAUUSD:[.1,100],XAGUSD:[.01,5000]};
+const spec=k=>({pip:DEF[k][0],cs:DEF[k][1],com:7,...S.spec[k]});
+$('pair').innerHTML=Object.keys(DEF).map(k=>`<option>${k}</option>`).join('');
+const size=(risk,per)=>Math.floor(risk/per*100+1e-7)/100;
+function specs(){const s=spec(S.pair);['pip','cs','com'].forEach(k=>$(k).value=s[k])}
+function lots(){
+ const q=S.pair.startsWith('USD'),s=spec(S.pair),units=s.cs,com=+s.com||0;$('pxw').hidden=!q;
+ const pv=s.pip*units/(q?+S.px:1),risk=S.ab*S.rp/100,per=S.sl*pv+com;
+ const ok=S.ab>0&&S.rp>0&&S.sl>0&&pv>0&&isFinite(pv);
+ const l=ok?size(risk,per):NaN;
+ const budget=Math.max(0,Math.min(cur*next,cur-floorBal())),ready=S.sl>0&&pv>0&&isFinite(pv),cl=ready?size(budget,per):NaN;
+ $('ci').textContent=`${S.pair}, ${S.sl} pip stop loss. Tracker risk for the next trade: ${m(cur*next,2)}.`;
+ $('clot').textContent=ready?cl.toFixed(2):q&&!(S.px>0)?'Enter price':'–';
+ $('co').innerHTML=card([['Maximum allowed loss',m(budget,2)],['Loss at stop',m(cl*S.sl*pv,2)],['Commission',m(cl*com,2)],['Total loss if stopped',m(cl*per,2)],['Lot size ignoring commission',ready?size(budget,S.sl*pv).toFixed(2):'–'],['Total loss if you ignore it',ready?m(size(budget,S.sl*pv)*per,2):'–']]);
+ $('cm').textContent=!ready?'':budget<=0?'No risk available: target reached or drawdown limit hit.':'The safe lot size keeps your total loss within the tracker risk.';
+ $('lot').textContent=ok?l.toFixed(2):q&&!(S.px>0)?'Enter price':'–';
+ $('lo').innerHTML=card([['Amount at risk',ok?m(risk,2):'–'],['Pip value per lot',isFinite(pv)?m(pv,2):'–'],['Commission',m(l*com,2)],['Total loss if stopped',m(l*per,2)],['Actual risk %',p(l*per/S.ab)],['Units',ok?Math.round(l*units).toLocaleString('en-US'):'–']])}
+const F=['start','phase','tp','dd','dl','nw','r1','v1','r2','wr','ab','rp','sl','pair','px'];
+const fill=()=>F.forEach(k=>$(k).value=S[k]);
+F.forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;save();if(k=='pair')specs();['ab','rp','sl','pair','px'].includes(k)?lots():draw()});
+$('tb').onchange=e=>{const{i,k}=e.target.dataset;for(let j=0;j<=i;j++)S.log[j]=S.log[j]||{};const t=S.log[i];t[k]=e.target.value;
+ if(k==='o'&&t.o&&!t.date)t.date=today();save();
+ if(k==='o'||k==='date'){draw();$('tb').querySelector(`[data-i="${i}"][data-k="${k}"]`)?.focus({preventScroll:true})}};
+function tab(n){S.tab=n;[1,2].forEach(i=>{$('p'+i).hidden=i!=n;$('t'+i).setAttribute('aria-selected',i==n)});save()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+['pip','cs','com'].forEach(k=>$(k).oninput=e=>{S.spec[S.pair]={...S.spec[S.pair],[k]:+e.target.value};save();lots()});
+let armed;$('rs').onclick=()=>{if(!armed){armed=1;$('rs').textContent='Tap again to clear';return}armed=0;$('rs').textContent='Clear all trades';S.log=[];save();draw()};
+$('use').onclick=()=>{S.ab=Math.round(cur*100)/100;S.rp=Math.floor(next*1e6)/1e4;fill();save();lots()};
+$('hd').innerHTML=['#','Outcome','Date','Pair','Session','Risk %','Risk $','P/L','Balance','DD %','To target','Status','Notes'].map(h=>`<th>${h}</th>`).join('');
+function theme(t){S.theme=t;document.documentElement.dataset.theme=t;['dark','light'].forEach(k=>$(k).setAttribute('aria-pressed',k==t));save()}
+$('dark').onclick=()=>theme('dark');$('light').onclick=()=>theme('light');
+specs();fill();draw();theme(S.theme);tab(S.tab==1?1:2);
+</script>
