@@ -1,10 +1,12 @@
+import Calculator from "./calculator";
+
 export default function Home() {
   return (
     <main
       style={{
         maxWidth: 640,
         margin: "0 auto",
-        padding: "64px 20px",
+        padding: "48px 20px",
         textAlign: "center",
       }}
     >
@@ -15,7 +17,7 @@ export default function Home() {
         A free, open source tool to help traders plan their risk before
         taking a prop firm challenge.
       </p>
-      <p style={{ color: "#94a3b8" }}>Calculator coming soon.</p>
+      <Calculator />
     </main>
   );
 }
